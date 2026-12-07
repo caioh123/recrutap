@@ -25,47 +25,6 @@ export const JobTab: React.FC = () => {
     }
   }
 
-  
-
-  const mockJobs = [
-    {
-      id: 1,
-      title: 'Desenvolvedor IOS Sênior',
-      author: 'Luciano Camargo',
-      date: 'Abril 24, 2021',
-      time: '10:30',
-      status: 'urgent',
-      statusLabel: 'URGENTE',
-    },
-    {
-      id: 2,
-      title: 'Desenvolvedor Full Stack Sênior',
-      author: 'Dovano Mendes',
-      date: 'Abril 22, 2021',
-      time: '09:00',
-      status: 'noUrgent',
-      statusLabel: 'SEM URGÊNCIA',
-    },
-    {
-      id: 3,
-      title: 'Desenvolvedor Backend .NET Pleno',
-      author: 'Daenerys Targaryen',
-      date: 'Abril 22, 2021',
-      time: '09:00',
-      status: 'normal',
-      statusLabel: 'NORMAL',
-    },
-    {
-      id: 4,
-      title: 'Desenvolvedor Backend .NET Pleno',
-      author: 'Daenerys Targaryen',
-      date: 'Abril 22, 2021',
-      time: '09:00',
-      status: 'normal',
-      statusLabel: 'NORMAL',
-    },
-  ];
-
   const [searchTerm, setSearchTerm] = useState('');
   const [isJobModalOpen, setIsJobModalOpen] = useState<boolean>(false);
 
@@ -91,7 +50,7 @@ export const JobTab: React.FC = () => {
       isOpen={isJobModalOpen}
       onClose={() => setIsJobModalOpen(false)}
       onInsert={handleInsertJobs}
-      jobs={mockJobs}
+      jobs={selectedJobs}
       />
     </Container>
   );
