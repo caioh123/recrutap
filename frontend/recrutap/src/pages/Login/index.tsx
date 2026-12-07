@@ -15,13 +15,7 @@ import { Mail, Lock } from 'lucide-react'
 import { Field, Form, Formik } from 'formik'
 import { validationSchema } from './schema'
 import { signIn } from '../../services/auth'
-
-interface signUpParams {
-    name: string;
-    email: string;
-    password: string;
-    role: "recruiter" | "admin"
-}
+import { useAuth } from '../../context/AuthContext'
 
 interface signInParams {
     email: string;
@@ -30,17 +24,16 @@ interface signInParams {
 
 const LoginPage: React.FC = () => {
     const navigate = useNavigate()
+    const { login } = useAuth()
 
     const submitLogin = async (values: signInParams) => {
         try {
             const { email, password } = values
-            console.log('Valores do formulário:', values)
             const response = await signIn({ email, password });
             const token = response.data.token
 
-            localStorage.setItem("tokenjwt", token)
-
-            navigate("Dashboard")
+            login(token)
+            navigate("/dashboard", { replace: true })
         } catch (error) {
             console.error('Erro ao fazer login:', error);
         }
@@ -48,57 +41,60 @@ const LoginPage: React.FC = () => {
 
 
     return (
-        <Formik
-            initialValues={{
-                email: "",
-                password: ""
-            }}
-            validationSchema={validationSchema}
-            onSubmit={submitLogin}
-        >
-            {({ touched, errors }) => (
-                    <Container>
-                        <Wrapper>
-                <Form>
-                            <LoginBox>
-                                <img src={logo} alt="TecDash logo" />
-                                <InputWrapper>
-                                    <Icon>
-                                        <Mail />
-                                    </Icon>
-                                    <Field
-                                        name="email"
-                                        label="email"
-                                        type="email"
-                                        as={Input}
-                                        error={touched.email && errors.email}
-                                        touched={touched.email}
-                                    />
-                                </InputWrapper>
+         <Formik
+             initialValues={{
+                 email: "",
+                 password: ""
+             }}
+             validationSchema={validationSchema}
+             onSubmit={submitLogin}
+         >
+             {({ touched, errors }) => (
+                     <Container>
+                         <Wrapper>
+                 <Form>
+                             <LoginBox>
+                                 <img src={logo} alt="TecDash logo" />
+                                 <InputWrapper>
+                                     <Icon>
+                                         <Mail />
+                                     </Icon>
+                                     <Field
+                                         name="email"
+                                         label="email"
+                                         type="email"
+                                         as={Input}
+                                         error={touched.email && errors.email}
+                                         touched={touched.email}
+                                     />
+                                 </InputWrapper>
 
-                                <InputWrapper>
-                                    <Icon>
-                                        <Lock />
-                                    </Icon>
-                                    <Field
-                                        name="password"
-                                        label="password"
-                                        type="password"
-                                        as={Input}
-                                        error={touched.password && errors.password}
-                                        touched={touched.password}
-                                    />
-                                </InputWrapper>
+                                 <InputWrapper>
+                                     <Icon>
+                                         <Lock />
+                                     </Icon>
+                                     <Field
+                                         name="password"
+                                         label="password"
+                                         type="password"
+                                         as={Input}
+                                         error={touched.password && errors.password}
+                                         touched={touched.password}
+                                     />
+                                 </InputWrapper>
 
-                                <Button type='submit'>Enter</Button>
-                                <ForgotPassword>Password lost?</ForgotPassword>
-                            </LoginBox>
-                </Form>
-                        </Wrapper>
-                    </Container> 
-            )}
+                                 <Button type='submit'
+                                 >
+                                     Enter
+                                 </Button>
+                                 <ForgotPassword>Password lost?</ForgotPassword>
+                             </LoginBox>
+                 </Form>
+                         </Wrapper>
+                     </Container> 
+             )}
 
-        </Formik>
+         </Formik>
 
     )
 }

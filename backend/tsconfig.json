@@ -2,6 +2,7 @@
   "compilerOptions": {
     "module": "commonjs",                               
     "typeRoots": ["./node_modules/@types", "./src/@types"],                                  
+    "rootDir": "./src",
     "outDir": "./dist",                      
     "types": ["express", "jest"],             
     "esModuleInterop": true,                            

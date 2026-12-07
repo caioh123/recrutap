@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { Job } from "../models/job";
+import { JobInput } from "../models/job";
 import { Request } from "express";
 
 interface Filter {
@@ -90,6 +90,16 @@ export class JobService {
             const job = await this.prisma.job.findUnique({
                 where: {
                     id
+                },
+                include: {
+                    company: true,
+                    creator: {
+                        select: {
+                            id: true,
+                            name: true,
+                            email: true,
+                        }
+                    }
                 }
             })
 
@@ -100,7 +110,7 @@ export class JobService {
         }
     }
 
-    public createJob = async (data: Job) => {
+    public createJob = async (data: JobInput) => {
         try {
             const job = await this.prisma.job.create({
                 data: {
@@ -116,7 +126,7 @@ export class JobService {
         }
     };
 
-    public updateJob = async (id: string, data: Job) => {
+    public updateJob = async (id: string, data: JobInput) => {
         try {
             const job = await this.prisma.job.update({
                 where: { id },

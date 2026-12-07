@@ -33,6 +33,8 @@ export const JobDetails = () => {
   const { id } = useParams();
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [job, setJob] = useState<any>(null);
+    console.log("Fetching job details for ID:", job);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -43,6 +45,7 @@ export const JobDetails = () => {
       try {
         const response = await api.get(`/jobs/${id}`);
         setJob(response.data);
+
       } catch (err) {
         setError("Erro ao buscar vaga.");
       } finally {

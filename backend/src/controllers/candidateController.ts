@@ -46,7 +46,7 @@ export class CandidateController {
             const candidates = await candidateService.getAllCandidates(req);
 
             if (candidates.length === 0) {
-                return res.status(204).send();
+                return res.status(200).json([]);
             }
 
             return res.status(200).json(candidates);

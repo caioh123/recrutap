@@ -72,6 +72,17 @@ export class AuthController {
             return res.status(401).json({ error: 'Invalid credentials' });
         }
 
+        const passwordLooksHashed = user.password.startsWith("$2a$") || user.password.startsWith("$2b$") || user.password.startsWith("$2y$");
+
+        if (!passwordLooksHashed) {
+            const hashedPassword = await this.authService.hashPassword(password);
+
+            await prisma.user.update({
+                where: { id: user.id },
+                data: { password: hashedPassword }
+            });
+        }
+
         const token = this.authService.generateToken(user);
 
         return res.status(200).json({ token });

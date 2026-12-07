@@ -29,7 +29,7 @@ export const authMiddleware = (roles: string[]) => {
 
 
     try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || "supersecretkey") as UserPayload;
+      const decoded = jwt.verify(token, process.env.JWT_SECRET || "supersecret") as UserPayload;
 
 
       if (!roles.includes(decoded.role)) {

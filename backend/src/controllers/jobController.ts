@@ -8,11 +8,9 @@ const jobSchema = z.object({
   title: z.string().min(3, "O título deve ter pelo menos 3 caracteres."),
   description: z.string().min(10, "A descrição deve ter pelo menos 10 caracteres."),
   companyId: z.string(), 
-  createdAt: z.string().datetime().transform((val) => new Date(val)),
-  updatedAt: z.string().datetime().transform((val) => new Date(val)),
   skills: z.array(z.string()),
   education: z.string().optional(),
-  languages: z.record(z.string(), z.string()).optional(),
+  languages: z.array(z.string()).optional(),
   pcd: z.boolean(),
   country: z.string().optional(),
   state: z.string().optional(),
@@ -74,7 +72,7 @@ export class JobController {
         const parsedData = jobSchema.parse(req.body); 
 
         const newJob = await jobService.createJob({
-            ...parsedData,
+          ...parsedData
         });
 
         return res.status(201).json(newJob);

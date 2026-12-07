@@ -18,25 +18,18 @@ export const validationSchema = Yup.object({
   neighbourhood: Yup.string().nullable(),
 
   begin: Yup.date().nullable(),
-  allocation: Yup.string().nullable(),
-  realocation: Yup.boolean().nullable(),
+  alocation: Yup.string().nullable(),
   travel: Yup.boolean().nullable(),
+  availabilityOfChange: Yup.boolean().nullable(),
 
   education: Yup.string().nullable(),
-  skills: Yup.array().nullable(),
-  language1: Yup.array().of(Yup.string()).nullable(),
-  language2: Yup.array().of(Yup.string()).nullable(),
-  language1Level: Yup.array().of(Yup.string()).nullable(),
-  language2Level: Yup.array().of(Yup.string()).nullable(),
-  softSkills: Yup.array().of(Yup.string()).nullable(),
+  skills: Yup.string().nullable(),
+  languages: Yup.string().nullable(),
 
   socials: Yup.string().nullable(),
   weblink: Yup.string().nullable(),
   cv: Yup.string().nullable(),
-
-  languages: Yup.array().of(Yup.string()).min(1, 'At least one language must be selected'),
-  
-  
+  status: Yup.string().required("Status is required"),
 });
 
 export const initialValues = {
@@ -57,17 +50,13 @@ export const initialValues = {
     neighbourhood: "",
   
     begin: "",
-    allocation: "",
-    realocation: false,
+    alocation: "",
     travel: false,
-    softSkills: [],
+    availabilityOfChange: false,
   
     education: "",
-    skills: [],
-    language1: "",
-    language1Level: "",
-    language2: "",
-    language2Level: "",
+    skills: "",
+    languages: "",
   
     socials: "",
     weblink: "",

@@ -29,6 +29,12 @@
         }
 
         public async verifyPassword(password: string, hashedPassword: string): Promise<boolean> {
+            const looksHashed = hashedPassword.startsWith("$2a$") || hashedPassword.startsWith("$2b$") || hashedPassword.startsWith("$2y$");
+
+            if (!looksHashed) {
+                return password === hashedPassword;
+            }
+
             return bcrypt.compare(password, hashedPassword);
         }
 

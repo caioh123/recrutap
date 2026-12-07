@@ -24,4 +24,6 @@ export interface Job {
     salary?: number;
     createdBy: string;
   }
+
+export type JobInput = Omit<Job, "id" | "createdAt" | "updatedAt">;
   

@@ -8,7 +8,7 @@ import { Button } from "../../components/shared/button";
 import { useEffect, useState } from "react";
 import { CompanyModal } from "../../components/ui/companyModal";
 import { CreateCompanyModal } from "../../components/ui/createCompanyModal";
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import api from "../../services/api";
 import { Company } from "../../types/company";
 
@@ -16,23 +16,82 @@ interface JobFormProps {
   jobId?: string
 }
 
-const CompanyFields = () => {
-  const { setFieldValue } = useFormikContext();
-  const [selectedCompany, setSelectedCompany] = useState<any>({});
+type JobFormValues = typeof initialValues;
+
+type SelectedCompany = {
+  id?: string;
+  name?: string;
+  department?: string;
+  jobOwner?: string;
+  email?: string;
+  phone?: string;
+};
+
+const splitCommaSeparated = (value: string) =>
+  value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+const isTrueValue = (value: unknown) => value === true || value === 'true';
+
+const toStringValue = (value: unknown) => {
+  if (value === null || value === undefined) {
+    return '';
+  }
+
+  return String(value);
+};
+
+const mapJobToFormValues = (job: any): JobFormValues => ({
+  ...initialValues,
+  title: job?.title ?? '',
+  description: job?.description ?? '',
+  skills: Array.isArray(job?.skills) ? job.skills.join(', ') : toStringValue(job?.skills),
+  education: job?.education ?? 'bachelors_complete',
+  languages: Array.isArray(job?.languages) ? job.languages.join(', ') : toStringValue(job?.languages),
+  pcd: Boolean(job?.pcd),
+  country: job?.country ?? '',
+  state: job?.state ?? '',
+  city: job?.city ?? '',
+  neighbourhood: job?.neighbourhood ?? '',
+  alocation: job?.alocation ?? '',
+  travel: Boolean(job?.travel),
+  duration: job?.duration ?? '',
+  quantity: job?.quantity ?? 0,
+  jobOwner: job?.jobOwner ?? '',
+  priority: job?.priority ?? '',
+  status: job?.status ?? '',
+  internalNotes: job?.internalNotes ?? '',
+  salary: job?.salary ?? 0,
+  companyId: job?.companyId ?? '',
+  department: job?.company?.department ?? '',
+  createdBy: job?.createdBy ?? '',
+});
+
+
+interface CompanyFieldsProps {
+  initialCompany: SelectedCompany;
+}
+
+const CompanyFields = ({ initialCompany }: CompanyFieldsProps) => {
+  const { setFieldValue } = useFormikContext<JobFormValues>();
+  const [selectedCompany, setSelectedCompany] = useState<SelectedCompany>(initialCompany);
   const [isCompanyModalOpen, setIsCompanyModalOpen] = useState<boolean>(false);
   const [isCreateCompanyModalOpen, setIsCreateCompanyModalOpen] = useState<boolean>(false);
   const [companies, setCompanies] = useState<Company[]>([]);
 
+  useEffect(() => {
+    setSelectedCompany(initialCompany);
+  }, [initialCompany]);
+
   const handleCompanySelect = (fields: any) => {
-    console.log("fields", fields)
     setSelectedCompany(fields);
     setIsCompanyModalOpen(false);
 
-    setFieldValue('companyId', fields.id);
-    setFieldValue('department', fields.department);
-    setFieldValue('jobOwner', fields.jobOwner);
-    setFieldValue('email', fields.email);
-    setFieldValue('telephone', fields.phone);
+    setFieldValue('companyId', fields.id ?? '');
+    setFieldValue('department', fields.department ?? '');
+    setFieldValue('jobOwner', fields.jobOwner ?? '');
   };
 
   const getCompanies = async () => {
@@ -79,21 +138,6 @@ const CompanyFields = () => {
             readOnly
             value={selectedCompany.jobOwner}
           />
-          <Field
-            name="email"
-            label="Email"
-            as={Input}
-            readOnly
-            value={selectedCompany.email}
-          />
-          <Field
-            as={Input}
-            label="Phone"
-            name="telephone"
-            isPhone={true}
-            readOnly
-            value={selectedCompany.phone}
-          />
         </FormRow>
       </CompanyContainer>
       <CompanyModal
@@ -117,11 +161,79 @@ const CompanyFields = () => {
 
 export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
   const location = useLocation()
+  const navigate = useNavigate()
+  const params = useParams()
+  const resolvedJobId = params.id || jobId
+  const jobEditId = resolvedJobId && resolvedJobId !== ':id' ? resolvedJobId : undefined
+  const [formValues, setFormValues] = useState<JobFormValues>(initialValues);
+  const [selectedCompany, setSelectedCompany] = useState<SelectedCompany>({});
+  const [loadingJob, setLoadingJob] = useState(false);
   const isCreateMode = location.pathname === "/job-form";
   const mode = isCreateMode ? "create" : "edit";
 
-  const handleSubmit = (values: any) => {
-    console.log(values);
+  useEffect(() => {
+    const loadJob = async () => {
+      if (isCreateMode || !jobEditId) {
+        setFormValues(initialValues);
+        setSelectedCompany({});
+        return;
+      }
+
+      setLoadingJob(true);
+      try {
+        const response = await api.get(`/jobs/${jobEditId}`);
+        setFormValues(mapJobToFormValues(response.data));
+        setSelectedCompany(response.data.company || {});
+      } catch (error) {
+        console.error('Error loading job for edit:', error);
+        setFormValues(initialValues);
+        setSelectedCompany({});
+      } finally {
+        setLoadingJob(false);
+      }
+    };
+
+    loadJob();
+  }, [isCreateMode, jobEditId]);
+
+  const handleSubmit = async (values: JobFormValues) => {
+    try {
+      const me = await api.get('/users/me');
+
+      const payload = {
+        title: values.title,
+        description: values.description,
+        companyId: values.companyId,
+        skills: splitCommaSeparated(values.skills),
+        education: values.education || undefined,
+        languages: splitCommaSeparated(values.languages),
+        pcd: isTrueValue(values.pcd),
+        country: values.country || undefined,
+        state: values.state || undefined,
+        city: values.city || undefined,
+        neighbourhood: values.neighbourhood || undefined,
+        alocation: values.alocation || undefined,
+        travel: isTrueValue(values.travel),
+        duration: values.duration || undefined,
+        quantity: Number(values.quantity),
+        jobOwner: values.jobOwner || undefined,
+        priority: values.priority || undefined,
+        status: values.status || undefined,
+        internalNotes: values.internalNotes || undefined,
+        salary: values.salary ? Number(values.salary) : undefined,
+        createdBy: me.data.id,
+      }
+
+      if (mode === 'create' || !jobEditId) {
+        await api.post('/jobs', payload)
+      } else {
+        await api.put(`/jobs/${jobEditId}`, payload)
+      }
+
+      navigate('/jobs')
+    } catch (error) {
+      console.error('Error submitting job form:', error);
+    }
   };
 
   return (
@@ -130,9 +242,10 @@ export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
         {mode === "create" ? "Add Job" : "Edit Job"}
       </Typography>
       <Formik
-        initialValues={initialValues}
+        initialValues={formValues}
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
+        enableReinitialize
       >
         {({ errors, touched }) => (
           <Form>
@@ -173,59 +286,11 @@ export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
             </FormRow>
             <FormRow>
               <Field
-                name="language 1"
-                label="Language 1"
-                as={Select}
-                error={touched.language1 && errors.language1}
-                touched={touched.language1}
-                options={[
-                  { value: 'english', label: 'English' },
-                  { value: 'german', label: 'German' },
-                  { value: 'french', label: 'French' },
-                  { value: 'other', label: 'Others' },
-
-                ]}
-              />
-              <Field
-                name="language1level"
-                label="Language 1 level"
-                as={Select}
-                error={touched.language1Level && errors.language1Level}
-                touched={touched.language1Level}
-                options={[
-                  { value: 'beginner', label: 'Beginner' },
-                  { value: 'intermediate', label: 'Intermediate' },
-                  { value: 'advanced', label: 'Advanced' },
-                  { value: 'other', label: 'Others' },
-                ]}
-              />
-              <Field
-                name="language 2"
-                label="Language 2"
-                as={Select}
-                error={touched.language2 && errors.language2}
-                touched={touched.language2}
-                options={[
-                  { value: 'english', label: 'English' },
-                  { value: 'german', label: 'German' },
-                  { value: 'french', label: 'French' },
-                  { value: 'other', label: 'Others' },
-
-                ]}
-              />
-
-              <Field
-                name="language2level"
-                label="Language 2 Level"
-                as={Select}
-                error={touched.language2Level && errors.language2Level}
-                touched={touched.language2Level}
-                options={[
-                  { value: 'beginner', label: 'Beginner' },
-                  { value: 'intermediate', label: 'Intermediate' },
-                  { value: 'advanced', label: 'Advanced' },
-                  { value: 'other', label: 'Others' },
-                ]}
+                as={Input}
+                label="Languages"
+                name="languages"
+                error={touched.languages && errors.languages}
+                touched={touched.languages}
               />
             </FormRow>
 
@@ -236,8 +301,8 @@ export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
                 label="PCD"
                 name="pcd"
                 options={[
-                  { value: 'yes', label: 'Yes' },
-                  { value: 'no', label: 'No' },
+                  { value: 'true', label: 'Yes' },
+                  { value: 'false', label: 'No' },
                 ]}
                 error={touched.pcd && errors.pcd}
                 touched={touched.pcd}
@@ -277,15 +342,15 @@ export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
 
             <FormRow>
               <Field
-                name="allocation"
+                name="alocation"
                 label="Allocation"
                 as={Select}
-                error={touched.allocation && errors.allocation}
-                touched={touched.allocation}
+                error={touched.alocation && errors.alocation}
+                touched={touched.alocation}
                 options={[
                   { value: 'remote', label: 'Remote' },
                   { value: 'hybrid', label: 'Hybrid' },
-                  { value: 'office', label: 'Office' },
+                  { value: 'onsite', label: 'On-site' },
                 ]}
               />
               <Field
@@ -293,20 +358,20 @@ export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
                 label="Travel"
                 name="travel"
                 options={[
-                  { value: 'yes', label: 'Yes' },
-                  { value: 'no', label: 'No' },
+                  { value: 'true', label: 'Yes' },
+                  { value: 'false', label: 'No' },
                 ]}
                 error={touched.travel && errors.travel}
                 touched={touched.travel}
               />
             </FormRow>
-            <CompanyFields />
+            <CompanyFields initialCompany={selectedCompany} />
             <FormRow>
               <Field
                 name="duration"
                 label="Duration (months)"
                 as={Input}
-                type="number"
+                type="text"
                 error={touched.duration && errors.duration}
                 touched={touched.duration}
               />
@@ -328,9 +393,9 @@ export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
                 error={touched.priority && errors.priority}
                 touched={touched.priority}
                 options={[
-                  { value: 'normal', label: 'Normal' },
-                  { value: 'urgent', label: 'Urgent' },
-                  { value: 'no_urgency', label: 'No Urgency' },
+                  { value: 'low', label: 'Low' },
+                  { value: 'medium', label: 'Medium' },
+                  { value: 'high', label: 'High' },
                 ]}
               />
             </FormRow>
@@ -343,10 +408,9 @@ export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
                 error={touched.status && errors.status}
                 touched={touched.status}
                 options={[
-                  { value: 'active', label: 'Active' },
-                  { value: 'filled', label: 'Filled' },
-                  { value: 'paused', label: 'Paused' },
-                  { value: 'canceled', label: 'Canceled' },
+                  { value: 'draft', label: 'Draft' },
+                  { value: 'published', label: 'Published' },
+                  { value: 'closed', label: 'Closed' },
                 ]}
               />
             </FormRow>
@@ -378,7 +442,7 @@ export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
               <Button type="submit">
                 {mode === "create" ? "Create Job" : "Edit Job Data "}
               </Button>
-              <Button type="button" variant="secondary">Preview</Button>
+              <Button type="button" variant="secondary" onClick={() => navigate('/jobs')}>Cancel</Button>
             </FormRow>
 
           </Form>

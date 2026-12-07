@@ -70,7 +70,7 @@ const Jobs = () => {
     setIsLoading(true);
     try {
       const response = await api.get('/jobs');
-    setJobs(response.data);
+    setJobs(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
       console.error('Error fetching jobs:', error)
     } finally {

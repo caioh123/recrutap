@@ -26,16 +26,9 @@ export const validationSchema = Yup.object({
       'phd_complete'
     ], "Invalid education level"),
 
-  language1: Yup.string()
-    .required("Language 1 is required"),
-
-  language1Level: Yup.string()
-    .required("Language 1 level is required"),
-
-  language2: Yup.string(),
-
-  language2Level: Yup.string()
-   ,
+  languages: Yup.string()
+    .required("Languages are required")
+    .min(1, "Add at least one language"),
 
   pcd: Yup.boolean()
     .required("PCD field is required"),
@@ -45,13 +38,14 @@ export const validationSchema = Yup.object({
   city: Yup.string(),
   neighbourhood: Yup.string(),
   
-  allocation: Yup.string()
-    .oneOf(['remote', 'hybrid', 'onsite'], "Invalid allocation type"),
+  alocation: Yup.string()
+    .oneOf(['remote', 'hybrid', 'onsite', 'in-person', 'both', 'office'], "Invalid allocation type"),
 
   travel: Yup.boolean()
     .required("Travel field is required"),
 
-  duration: Yup.string(),
+  duration: Yup.string()
+    .nullable(),
 
   quantity: Yup.number()
     .required("Quantity is required")
@@ -70,7 +64,7 @@ export const validationSchema = Yup.object({
 
   salary: Yup.number()
     .min(0, "Salary cannot be negative")
-    .typeError("Salary must be a valid number"),
+    .nullable(),
 
   companyId: Yup.string()
     .required("Company ID is required")
@@ -79,14 +73,6 @@ export const validationSchema = Yup.object({
   department: Yup.string()
     .required("Department field is required"),
 
-  companyOwner: Yup.string()
-    .required("Company Owner field is required"),
-
-  telephone: Yup.string()
-    .required("Telephone field is required"),
-
-  email: Yup.string()
-    .required("Email field is required")
 });
 
 export const initialValues = {
@@ -94,16 +80,12 @@ export const initialValues = {
   description: "",
   skills: "",
   education: "bachelors_complete",
-  language1: "",
-  language2: "",
-  language1Level: "",
-  language2Level: "",
   pcd: false,
   country: "",
   state: "",
   city: "",
   neighbourhood: "",
-  allocation: "",
+  alocation: "",
   travel: false,
   duration: "",
   quantity: 0,
@@ -113,10 +95,7 @@ export const initialValues = {
   internalNotes: "",
   salary: 0,
   companyId: "",
-  candidates: [],
-  tags: [],
   department: "",
-  telephone: "",
-  email: ""
-  
+  languages: "",
+  createdBy: "",
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
-import { FormContainer, FormTitle, FormRow, FormActions, Icon, ButtonContainer } from './styles';
+import { FormContainer, FormRow, FormActions, ButtonContainer } from './styles';
 import { Input } from '../../../components/shared/input';
 import { Button } from '../../../components/shared/button';
 import { Select } from '../../../components/shared/select';
@@ -16,35 +16,6 @@ interface DataTabProps {
 }
 
 export const DataTab: React.FC<DataTabProps> = ({ initialValues, validationSchema, onSubmit, mode }) => {
-
-  const prepopulatedInitialValues = {
-    name: initialValues.name || 'John',
-    email: initialValues.email || 'john.doe@example.com',
-    telephone: initialValues.telephone || '123-456-7890',
-    age: initialValues.age || '26-30',
-    wageExpectation: initialValues.wageExpectation || 50000,
-    wageActual: initialValues.wageActual || 60000,
-    lastCompany: initialValues.lastCompany || 'Acme Corp',
-    pcd: initialValues.pcd || 'no',
-    seniority: initialValues.seniority || 'Mid',
-    gender: initialValues.gender || 'male',
-    neighbourhood: initialValues.neighbourhood || 'Anytown',
-    begin: initialValues.begin || '2024-01-01',
-    allocation: initialValues.allocation || 'hybrid',
-    travel: initialValues.travel || 'yes',
-    realocation: initialValues.realocation || 'yes',
-    education: initialValues.education || 'complete_higher',
-    skills: initialValues.skills || 'React, Node.js',
-    softSkills: initialValues.softSkills || 'Teamwork, Communication',
-    language1: initialValues.language1 || 'english',
-    language1Level: initialValues.language1Level || 'advanced',
-    language2: initialValues.language2 || 'spanish',
-    language2Level: initialValues.language2Level || 'intermediate',
-    socials: initialValues.socials || 'linkedin.com/johndoe',
-    weblink: initialValues.weblink || 'johndoe.com',
-    status: initialValues.status || 'available',
-  };
-
   const navigate = useNavigate()
   return (
     <FormContainer>
@@ -52,6 +23,7 @@ export const DataTab: React.FC<DataTabProps> = ({ initialValues, validationSchem
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={onSubmit}
+        enableReinitialize
       >
         {({ errors, touched }) => (
           <Form>
@@ -120,8 +92,8 @@ export const DataTab: React.FC<DataTabProps> = ({ initialValues, validationSchem
                 label="PCD"
                 name="pcd"
                 options={[
-                  { value: 'yes', label: 'Yes' },
-                  { value: 'no', label: 'No' },
+                  { value: 'true', label: 'Yes' },
+                  { value: 'false', label: 'No' },
                 ]}
                 error={touched.pcd && errors.pcd}
                 touched={touched.pcd}
@@ -167,23 +139,23 @@ export const DataTab: React.FC<DataTabProps> = ({ initialValues, validationSchem
               <Field
                 as={Select}
                 label="Allocation"
-                name="allocation"
+                name="alocation"
                 options={[
                   { value: 'remote', label: 'Remote' },
                   { value: 'in-person', label: 'In-Person' },
                   { value: 'hybrid', label: 'Hybrid' },
                   { value: 'both', label: 'Both' },
                 ]}
-                error={touched.allocation && errors.allocation}
-                touched={touched.allocation}
+                error={touched.alocation && errors.alocation}
+                touched={touched.alocation}
               />
               <Field
                 as={Select}
                 label="Travel"
                 name="travel"
                 options={[
-                  { value: 'yes', label: 'Yes' },
-                  { value: 'no', label: 'No' },
+                  { value: 'true', label: 'Yes' },
+                  { value: 'false', label: 'No' },
                 ]}
                 error={touched.travel && errors.travel}
                 touched={touched.travel}
@@ -191,13 +163,13 @@ export const DataTab: React.FC<DataTabProps> = ({ initialValues, validationSchem
               <Field
                 as={Select}
                 label="Relocation"
-                name="realocation"
+                name="availabilityOfChange"
                 options={[
-                  { value: 'yes', label: 'Yes' },
-                  { value: 'no', label: 'No' },
+                  { value: 'true', label: 'Yes' },
+                  { value: 'false', label: 'No' },
                 ]}
-                error={touched.realocation && errors.realocation}
-                touched={touched.realocation}
+                error={touched.availabilityOfChange && errors.availabilityOfChange}
+                touched={touched.availabilityOfChange}
               />
             </FormRow>
             <FormRow>
@@ -221,70 +193,17 @@ export const DataTab: React.FC<DataTabProps> = ({ initialValues, validationSchem
                 name="skills"
                 error={touched.skills && errors.skills}
                 touched={touched.skills}
+
               />
               <Field
                 as={Input}
-                label="Soft Skills"
-                name="softSkills"
-                error={touched.softSkills && errors.softSkills}
-                touched={touched.softSkills}
+                label="Languages"
+                name="languages"
+                error={touched.languages && errors.languages}
+                touched={touched.languages}
               />
             </FormRow>
 
-            <FormRow>
-              <Field
-                as={Select}
-                label="Language 1"
-                name="language1"
-                options={[
-                  { value: 'english', label: 'English' },
-                  { value: 'spanish', label: 'Spanish' },
-                  { value: 'portuguese', label: 'Portuguese' },
-                  { value: 'french', label: 'French' },
-                  { value: 'german', label: 'German' },
-                ]}
-                error={touched.language1 && errors.language1}
-                touched={touched.language1}
-              />
-              <Field
-                as={Select}
-                label="Language 1 Level"
-                name="language1Level"
-                options={[
-                  { value: 'beginner', label: 'Beginner' },
-                  { value: 'intermediate', label: 'Intermediate' },
-                  { value: 'advanced', label: 'Advanced' },
-                ]}
-                error={touched.language1Level && errors.language1Level}
-                touched={touched.language1Level}
-              />
-              <Field
-                as={Select}
-                label="Language 2"
-                name="language2"
-                options={[
-                  { value: 'english', label: 'English' },
-                  { value: 'spanish', label: 'Spanish' },
-                  { value: 'portuguese', label: 'Portuguese' },
-                  { value: 'french', label: 'French' },
-                  { value: 'german', label: 'German' },
-                ]}
-                error={touched.language2 && errors.language2}
-                touched={touched.language2}
-              />
-              <Field
-                as={Select}
-                label="Language 2 Level"
-                name="language2Level"
-                options={[
-                  { value: 'beginner', label: 'Beginner' },
-                  { value: 'intermediate', label: 'Intermediate' },
-                  { value: 'advanced', label: 'Advanced' },
-                ]}
-                error={touched.language2Level && errors.language2Level}
-                touched={touched.language2Level}
-              />
-            </FormRow>
             <FormRow>
               <Field
                 as={Input}
@@ -336,8 +255,7 @@ export const DataTab: React.FC<DataTabProps> = ({ initialValues, validationSchem
               <Button type="submit">
                 {mode === 'create' ? 'Create New Candidate' : 'Edit Candidate Data'}
               </Button>
-              <Button onClick={() => navigate("/candidates/:id/edit")}>teste</Button>
-              <Button type="button" variant="secondary">
+              <Button type="button" variant="secondary" onClick={() => navigate('/candidates')}>
                 Cancel
               </Button>
             </FormActions>

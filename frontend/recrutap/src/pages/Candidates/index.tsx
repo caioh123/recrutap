@@ -53,9 +53,10 @@ const Candidates = () => {
     setIsLoading(true);
     try {
       const response = await api.get('/candidates');
-      setCandidates(response.data);
+      setCandidates(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
       console.error('Error fetching candidates:', error);
+      setCandidates([]);
     } finally {
       setIsLoading(false);
     }
@@ -66,7 +67,21 @@ const Candidates = () => {
   }, []);
 
 
-  const tableData: any[] = candidates.map((candidate => {
+  const filteredCandidates = candidates.filter((candidate) => {
+    const query = searchTerm.trim().toLowerCase();
+
+    if (!query) {
+      return true;
+    }
+
+    return (
+      candidate.name.toLowerCase().includes(query) ||
+      candidate.creator.name.toLowerCase().includes(query) ||
+      (candidate.status ?? '').toLowerCase().includes(query)
+    );
+  });
+
+  const tableData: any[] = filteredCandidates.map((candidate => {
     const dateObj = new Date(candidate.createdAt)
 
     const formattedDate = dateObj.toLocaleDateString()
