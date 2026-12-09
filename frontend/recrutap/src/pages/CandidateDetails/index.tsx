@@ -23,6 +23,7 @@ import {
 } from './styles';
 import { useParams } from 'react-router-dom';
 import api from '../../services/api';
+import { Candidate } from '../../types/candidate';
 
 const NOT_INFORMED = 'Não informado';
 
@@ -67,23 +68,25 @@ const formatCurrency = (value?: string | number | null) => {
   return amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 };
 
-const formatLocation = (candidate: any) => {
+const formatLocation = (candidate: Candidate) => {
   const parts = [candidate.neighbourhood, candidate.city, candidate.state, candidate.country].filter(Boolean);
   return parts.length ? parts.join(', ') : NOT_INFORMED;
 };
 
 export const CandidateDetails = () => {
   const { id } = useParams();
-  const [candidate, setCandidate] = useState<any>(null);
+const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  
+
 
   useEffect(() => {
     const fetchCandidate = async () => {
       setLoading(true);
       setError("");
       try {
-        const response = await api.get(`/candidates/${id}`);
+        const response = await api.get<Candidate>(`/candidates/${id}`);
         setCandidate(response.data);
       } catch (err) {
         setError("Erro ao buscar candidato.");
@@ -198,12 +201,12 @@ export const CandidateDetails = () => {
           </SkillsSection>
           <AttachmentsSection>
             <Typography variant="h3">Anexos</Typography>
-            {candidate.attachments && candidate.attachments.map((attachment: any, index: number) => (
+            {/* {candidate.attachments && candidate.attachments.map((attachment: any, index: number) => (
               <AttachmentItem key={index}>
                 <FileText size={20} color="#B72F2F" />
                 <span>{attachment.name}</span>
               </AttachmentItem>
-            ))}
+            ))} */}
           </AttachmentsSection>
         </SkillsColumn>
       </ContentSection>
