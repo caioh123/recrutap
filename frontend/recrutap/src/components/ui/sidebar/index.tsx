@@ -3,8 +3,6 @@ import { useState } from "react";
 import {
   SidebarContainer,
   UserAvatar,
-  AvatarImage,
-  NotificationBadge,
   UserName,
   UserEmail,
   NavMenu,
@@ -14,23 +12,26 @@ import {
 } from "./styles";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, ChevronRight, LogOut, } from "lucide-react";
+import { CurrentUser } from "../../../services/user";
 
 interface SidebarProps {
-  user: {
-    name: string;
-    email: string;
-    avatar: string;
-  };
+  user: CurrentUser | null;
   onLogout: () => void;
 }
 
+const getInitials = (name: string) =>  (
+  name.split(" ")
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((part) => part[0].toUpperCase())
+  .join("")
+)
 
 
 export const Sidebar = ({ user, onLogout }: SidebarProps) => {
   const [activeItem, setActiveItem] = useState("");
   const [expandedMenu, setExpandedMenu] = useState<string[]>([]);
 
-  console.log(expandedMenu)
 
   const navigate = useNavigate()
 
@@ -53,13 +54,10 @@ export const Sidebar = ({ user, onLogout }: SidebarProps) => {
 
   return (
     <SidebarContainer>
-      <UserAvatar>
-        <AvatarImage src={user.avatar} />
-        <NotificationBadge>1</NotificationBadge>
-      </UserAvatar>
+<UserAvatar>{user ? getInitials(user.name) : ""}</UserAvatar>
 
-      <UserName>{user.name}</UserName>
-      <UserEmail>{user.email}</UserEmail>
+<UserName>{user?.name ?? ""}</UserName>
+<UserEmail>{user?.email ?? ""}</UserEmail>
 
       <NavMenu>
         <NavList>

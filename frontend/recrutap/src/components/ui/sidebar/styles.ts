@@ -22,28 +22,16 @@ export const NavList = styled.ul`
 `;
 
 export const UserAvatar = styled.div`
-    position: relative;
-    width: 4rem;
+ width: 4rem;
     height: 4rem;
     margin-bottom: ${({ theme }) => theme.spacing.medium};
-`
-
-export const AvatarImage = styled.img`
-    width: 100%;
-    height: 100%;
     border-radius: 4px;
-`
-
-export const NotificationBadge = styled.span`
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 1.5rem;
-    height: 1.5rem;
-    background-color: ${({ theme }) => theme.colors.urgent};
-    color: ${({ theme }) => theme.colors.quaternary};
-    border-radius: 9999px;
-    font-size: 0.75rem;
+    background-color: ${({ theme }) => theme.colors.quaternary};
+    color: ${({ theme }) => theme.colors.primary};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: ${({ theme }) => theme.spacing.large};
     font-weight: 700;
 `
 

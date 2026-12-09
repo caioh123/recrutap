@@ -1,5 +1,5 @@
 import React from 'react';
-import { Formik, Form, Field, ErrorMessage } from 'formik';
+import { Formik, Form, Field, ErrorMessage, FormikHelpers } from 'formik';
 import { FormContainer, FormRow, FormActions, ButtonContainer } from './styles';
 import { Input } from '../../../components/shared/input';
 import { Button } from '../../../components/shared/button';
@@ -11,7 +11,7 @@ import { useNavigate } from "react-router-dom";
 interface DataTabProps {
   initialValues: any;
   validationSchema: any;
-  onSubmit: (values: any) => void;
+  onSubmit: (values: any, helpers: FormikHelpers<any>) => Promise<void>;
   mode: "create" | "edit"
 }
 
@@ -25,7 +25,7 @@ export const DataTab: React.FC<DataTabProps> = ({ initialValues, validationSchem
         onSubmit={onSubmit}
         enableReinitialize
       >
-        {({ errors, touched }) => (
+        {({ errors, touched, isSubmitting, status }) => (
           <Form>
             <FormRow>
               <Field
@@ -251,9 +251,14 @@ export const DataTab: React.FC<DataTabProps> = ({ initialValues, validationSchem
                 Attach Resume
               </ButtonContainer>
             </FormRow>
+            {status && (
+              <Typography variant='p' color='red'>{status}</Typography>
+            )}
             <FormActions>
-              <Button type="submit">
-                {mode === 'create' ? 'Create New Candidate' : 'Edit Candidate Data'}
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting
+      ? 'Saving...'
+      : mode === 'create' ? 'Create New Candidate' : 'Edit Candidate Data'}
               </Button>
               <Button type="button" variant="secondary" onClick={() => navigate('/candidates')}>
                 Cancel

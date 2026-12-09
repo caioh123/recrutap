@@ -8,6 +8,6 @@ export interface CurrentUser {
 }
 
 export const getUser =async() => {
-    const response = await api.get('/me');
+    const response = await api.get<CurrentUser>('/users/me');
     return response.data;
 }

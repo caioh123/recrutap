@@ -10,9 +10,11 @@ import { BlacklistTab } from './BlacklistTab';
 import { Typography } from '../../components/shared/typography';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import api from '../../services/api';
+import { FormikHelpers } from 'formik';
+import { getApiErrorMessage } from '../../services/errors';
 
 interface CandidateFormProps {
-  candidateId?:string
+  candidateId?: string
 }
 
 type CandidateFormValues = typeof initialValues;
@@ -62,7 +64,7 @@ const mapCandidateToFormValues = (candidate: any): CandidateFormValues => ({
   status: candidate?.status ?? 'available',
 });
 
-export const CandidateForm: React.FC<CandidateFormProps> = ({candidateId}) => {
+export const CandidateForm: React.FC<CandidateFormProps> = ({ candidateId }) => {
   let tabs
   const location = useLocation()
   const navigate = useNavigate()
@@ -98,10 +100,13 @@ export const CandidateForm: React.FC<CandidateFormProps> = ({candidateId}) => {
   }, [candidateEditId, isCreateMode]);
 
 
-  const handleSubmit = async (values: CandidateFormValues) => {
-    const me = await api.get('/users/me');
+  const handleSubmit = async (values: CandidateFormValues, { setStatus }: FormikHelpers<CandidateFormValues>) => {
+    setStatus(undefined)
 
-    const payload = {
+    try {
+      const me = await api.get('/users/me');
+
+      const payload = {
       name: values.name,
       email: values.email,
       telephone: values.telephone || undefined,
@@ -130,13 +135,23 @@ export const CandidateForm: React.FC<CandidateFormProps> = ({candidateId}) => {
       createdBy: me.data.id,
     };
 
-    if (mode === 'create' || !candidateEditId) {
+        if (mode === 'create' || !candidateEditId) {
       await api.post('/candidates', payload);
     } else {
       await api.put(`/candidates/${candidateEditId}`, payload);
     }
 
     navigate('/candidates');
+
+    } catch (error) {
+      console.error('Error submitting candidate form:', error);
+    setStatus(getApiErrorMessage(error));
+    }
+
+    
+
+
+
   };
 
   if (!isCreateMode) {
