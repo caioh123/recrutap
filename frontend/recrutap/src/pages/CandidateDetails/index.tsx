@@ -4,8 +4,6 @@ import { Phone, Mail, Linkedin, FileText, Edit, Trash } from 'lucide-react';
 import {
   CandidateDetailsContainer,
   HeaderSection,
-  ProfileImageContainer,
-  ProfileImage,
   CandidateInfoContainer,
   ContactInfo,
   ContactItem,
@@ -25,6 +23,54 @@ import {
 } from './styles';
 import { useParams } from 'react-router-dom';
 import api from '../../services/api';
+
+const NOT_INFORMED = 'Não informado';
+
+const EDUCATION_LABELS: Record<string, string> = {
+  incomplete_basic: 'Ensino fundamental incompleto',
+  complete_basic: 'Ensino fundamental completo',
+  incomplete_higher: 'Ensino superior incompleto',
+  complete_higher: 'Ensino superior completo',
+  postgraduate: 'Pós-graduação',
+};
+
+const ALLOCATION_LABELS: Record<string, string> = {
+  remote: 'Remoto',
+  'in-person': 'Presencial',
+  hybrid: 'Híbrido',
+  both: 'Remoto ou presencial',
+};
+
+const GENDER_LABELS: Record<string, string> = {
+  male: 'Masculino',
+  female: 'Feminino',
+  others: 'Outro',
+};
+
+const SENIORITY_LABELS: Record<string, string> = {
+  Junior: 'Júnior',
+  Mid: 'Pleno',
+  Senior: 'Sênior',
+};
+
+const formatText = (value?: string | null) => value?.trim() || NOT_INFORMED;
+
+const formatLabel = (labels: Record<string, string>, value?: string | null) =>
+  value ? labels[value] ?? value : NOT_INFORMED;
+
+const formatBoolean = (value?: boolean | null) =>
+  value === true ? 'Sim' : value === false ? 'Não' : NOT_INFORMED;
+
+const formatCurrency = (value?: string | number | null) => {
+  const amount = Number(value);
+  if (!value || !amount) return NOT_INFORMED;
+  return amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+};
+
+const formatLocation = (candidate: any) => {
+  const parts = [candidate.neighbourhood, candidate.city, candidate.state, candidate.country].filter(Boolean);
+  return parts.length ? parts.join(', ') : NOT_INFORMED;
+};
 
 export const CandidateDetails = () => {
   const { id } = useParams();
@@ -55,15 +101,12 @@ export const CandidateDetails = () => {
   return (
     <CandidateDetailsContainer>
       <HeaderSection>
-        <ProfileImageContainer>
-          <ProfileImage src="https://placehold.co/100x100/B72F2F/FFFFFF?text=LC" alt={`Profile picture of ${candidate.name}`} />
-        </ProfileImageContainer>
         <CandidateInfoContainer>
           <Typography variant="h1">{candidate.name}</Typography>
           <ContactInfo>
             <ContactItem>
               <Phone size={16} />
-              <span>{candidate.phone || '-'}</span>
+              <span>{candidate.telephone || '-'}</span>
             </ContactItem>
             <ContactItem>
               <Mail size={16} />
@@ -71,14 +114,17 @@ export const CandidateDetails = () => {
             </ContactItem>
             <ContactItem>
               <Linkedin size={16} />
-              <a href={`https://${candidate.linkedin || ''}`} target="_blank" rel="noopener noreferrer">
-                {candidate.linkedin || '-'}
-              </a>
+              {candidate.socials ? (
+                <a href={candidate.socials.startsWith('http') ? candidate.socials : `https://${candidate.socials}`} target="_blank" rel="noopener noreferrer">
+                  {candidate.socials}
+                </a>
+              ) : (
+                <span>{NOT_INFORMED}</span>
+              )}
             </ContactItem>
           </ContactInfo>
           <LocationInfo>
-            <Typography>{candidate.location || '-'}</Typography>
-            <Typography>{candidate.region || '-'}</Typography>
+            <Typography>{formatLocation(candidate)}</Typography>
           </LocationInfo>
         </CandidateInfoContainer>
         <ActionButtons>
@@ -93,55 +139,53 @@ export const CandidateDetails = () => {
         <DetailsColumn>
           <DetailRow>
             <DetailLabel>Faixa Etária</DetailLabel>
-            <DetailValue>{candidate.ageRange || '-'}</DetailValue>
+            <DetailValue>{candidate.age ? `${candidate.age} anos` : NOT_INFORMED}</DetailValue>
           </DetailRow>
           <DetailRow>
             <DetailLabel>Pretensão Salarial</DetailLabel>
-            <DetailValue>{candidate.wageExpectation || '-'}</DetailValue>
+            <DetailValue>{formatCurrency(candidate.wageExpectation)}</DetailValue>
           </DetailRow>
           <DetailRow>
             <DetailLabel>Salário Atual</DetailLabel>
-            <DetailValue>{candidate.wageActual || '-'}</DetailValue>
+            <DetailValue>	{formatCurrency(candidate.wageActual)}</DetailValue>
           </DetailRow>
           <DetailRow>
             <DetailLabel>Empresa Anterior</DetailLabel>
-            <DetailValue>{candidate.lastCompany || '-'}</DetailValue>
+            <DetailValue>{formatText(candidate.lastCompany)}</DetailValue>
           </DetailRow>
           <DetailRow>
             <DetailLabel>Senioridade</DetailLabel>
-            <DetailValue>{candidate.seniority || '-'}</DetailValue>
+            <DetailValue>	{formatLabel(SENIORITY_LABELS, candidate.seniority)}</DetailValue>
           </DetailRow>
           <DetailRow>
             <DetailLabel>Sexo</DetailLabel>
-            <DetailValue>{candidate.gender || '-'}</DetailValue>
+            <DetailValue>{formatLabel(GENDER_LABELS, candidate.gender)}</DetailValue>
           </DetailRow>
           <DetailRow>
             <DetailLabel>PCD</DetailLabel>
-            <DetailValue>{candidate.pcd === true ? 'Yes' : candidate.pcd === false ? 'No' : '-'}</DetailValue>
+            <DetailValue>{formatBoolean(candidate.pcd)}</DetailValue>
           </DetailRow>
 
           <DetailRow>
             <DetailLabel>Alocação</DetailLabel>
-            <DetailValue>{candidate.alocation || '-'}</DetailValue>
+            <DetailValue>{formatLabel(ALLOCATION_LABELS, candidate.alocation)}</DetailValue>
           </DetailRow>
           <DetailRow>
             <DetailLabel>Viagem</DetailLabel>
-            <DetailValue>{candidate.travel === true ? 'Yes' : candidate.travel === false ? 'No' : '-'}</DetailValue>
+            <DetailValue>	{formatBoolean(candidate.travel)}</DetailValue>
           </DetailRow>
           <DetailRow>
             <DetailLabel>Disponibilidade de Mudança</DetailLabel>
-            <DetailValue>{candidate.availabilityOfChange === true ? 'Yes' : candidate.availabilityOfChange === false ? 'No' : '-'}</DetailValue>
+            <DetailValue>{formatBoolean(candidate.availabilityOfChange)}</DetailValue>
           </DetailRow>
           <DetailRow>
             <DetailLabel>Escolaridade</DetailLabel>
-            <DetailValue>{candidate.education || '-'}</DetailValue>
+            <DetailValue>{formatLabel(EDUCATION_LABELS, candidate.education)}</DetailValue>
           </DetailRow>
-          {candidate.languages && candidate.languages.length > 0 && candidate.languages.map((lang: any, idx: number) => (
-            <DetailRow key={idx}>
-              <DetailLabel>Languages ({idx + 1})</DetailLabel>
-              <DetailValue>{lang.name} {lang.level}</DetailValue>
-            </DetailRow>
-          ))}
+<DetailRow>
+  <DetailLabel>Idiomas</DetailLabel>
+  <DetailValue>{candidate.languages?.length ? candidate.languages.join(', ') : NOT_INFORMED}</DetailValue>
+</DetailRow>
         </DetailsColumn>
         <SkillsColumn>
           <SkillsSection>
@@ -162,7 +206,7 @@ export const CandidateDetails = () => {
             ))}
           </AttachmentsSection>
         </SkillsColumn>
-      </ContentSection> 
+      </ContentSection>
     </CandidateDetailsContainer>
   );
 };
