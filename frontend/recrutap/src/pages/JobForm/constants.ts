@@ -39,7 +39,8 @@ export const validationSchema = Yup.object({
   neighbourhood: Yup.string(),
   
   alocation: Yup.string()
-    .oneOf(['remote', 'hybrid', 'onsite', 'in-person', 'both', 'office'], "Invalid allocation type"),
+    .required("Select an allocation")
+    .oneOf(['remote', 'hybrid', 'onsite'], "Invalid allocation type"),
 
   travel: Yup.boolean()
     .required("Travel field is required"),
@@ -66,9 +67,8 @@ export const validationSchema = Yup.object({
     .min(0, "Salary cannot be negative")
     .nullable(),
 
-  companyId: Yup.string()
-    .required("Company ID is required")
-    .uuid("Invalid company ID"),
+companyId: Yup.string()
+  .required("Select a company"),
 
   department: Yup.string()
     .required("Department field is required"),
@@ -88,7 +88,7 @@ export const initialValues = {
   alocation: "",
   travel: false,
   duration: "",
-  quantity: 0,
+  quantity: 1,
   jobOwner: "",
   priority: "",
   status: "",

@@ -1,56 +1,70 @@
 import { validationSchema } from './schema'
 import { ModalContent, ModalOverlay, FormContainer, FormRow, ModalHeader } from './styles'
-import { Formik, Form, Field } from 'formik'
+import { Formik, Form, Field, FormikHelpers } from 'formik'
 import { Input } from '../../shared/input';
 import { Button } from '../../shared/button';
 import api from '../../../services/api';
 import { Company } from '../../../types/company';
 import { useState } from 'react';
+import { getApiErrorMessage } from '../../../services/errors';
+import { Typography } from '../../shared/typography';
+
+type CompanyFormValues = Omit<Company, 'id'>
+
+const initialValues: CompanyFormValues = {
+    name: "",
+    jobOwner: "",
+    phone: "",
+    email: "",
+    department: ""
+}
 
 interface CreateCompanyModalProps {
     isCreateCompanyModalOpen: boolean
-    setIsCreateCompanyModalOpen: any
+    setIsCreateCompanyModalOpen: (open: boolean) => void
     title: string
+    onCreated: (company: Company) => void | Promise<void>
 }
 
 
 
-export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({ isCreateCompanyModalOpen, setIsCreateCompanyModalOpen, title }) => {
-    const [loading, setLoading] = useState<boolean>(false)
+export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({ 
+    isCreateCompanyModalOpen, 
+    setIsCreateCompanyModalOpen, 
+    title,
+    onCreated
+}) => {
 
-    const handleCreateSubmit = (values: Company) => {
+    const handleCreateSubmit = async (
+        values: CompanyFormValues,
+        {setStatus}: FormikHelpers<CompanyFormValues>
+    ) => {
+        setStatus(undefined)
         try {
-            const createCompany = api.post("/companies", values)
-
-            return createCompany
-        } catch (error) {
-            console.log("Error", error)
-        } finally {
-            setLoading(true)
+            const response = await api.post<Company>("/companies", values)
+            await onCreated(response.data)
             setIsCreateCompanyModalOpen(false);
-        }
+        } catch (error) {
+            console.error('Error creating company:', error);
+            setStatus(getApiErrorMessage(error));
+        } 
       };
+
+      if (!isCreateCompanyModalOpen) return null
     return (
-        isCreateCompanyModalOpen && (
 
             <ModalOverlay>
                 <ModalContent>
                     <Formik
-                        initialValues={{
-                            name: "",
-                            jobOwner: "",
-                            phone: "",
-                            email: "",
-                            department: ""
-                        }}
+                        initialValues={initialValues}
                         validationSchema={validationSchema}
                         onSubmit={handleCreateSubmit}
                     >
-                        {({ errors, touched }) => (
+                        {({ errors, touched, isSubmitting, status }) => (
                             <Form>
                                 <ModalHeader>
                                     <h2>{title}</h2>
-                                    <button onClick={() => setIsCreateCompanyModalOpen(false)}>&times;</button>
+                                    <button type="button" onClick={() => setIsCreateCompanyModalOpen(false)}>&times;</button>
                                 </ModalHeader>
                                 <FormContainer>
                                     <FormRow>
@@ -96,9 +110,15 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({ isCreate
                                             touched={touched.phone}
                                         />
                                     </FormRow>
+
+                                    {status && (
+                                         <Typography variant="p" color="red">{status}</Typography>
+                                    )}
                                     <FormRow>
-                                        <Button type="submit">Create Company</Button>
-                                    </FormRow>
+                                    <Button type="submit" disabled={isSubmitting}>
+                                        {isSubmitting ? 'Saving...' : 'Create Company'}
+                                    </Button>
+                                </FormRow>
 
                                 </FormContainer>
                             </Form>
@@ -106,7 +126,6 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({ isCreate
                     </Formik>
                 </ModalContent>
             </ModalOverlay>
-        )
     )
 
 }

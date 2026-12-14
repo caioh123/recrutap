@@ -1,6 +1,6 @@
 import { FormContainer, FormRow, CompanyContainer } from "./styles";
 import { Typography } from "../../components/shared/typography";
-import { Formik, Form, Field, useFormikContext } from 'formik';
+import { Formik, Form, Field, useFormikContext, FormikHelpers, ErrorMessage } from 'formik';
 import { Input } from "../../components/shared/input";
 import { Select } from "../../components/shared/select";
 import { validationSchema, initialValues } from "./constants";
@@ -11,21 +11,13 @@ import { CreateCompanyModal } from "../../components/ui/createCompanyModal";
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import api from "../../services/api";
 import { Company } from "../../types/company";
+import { getApiErrorMessage } from "../../services/errors";
 
 interface JobFormProps {
   jobId?: string
 }
 
 type JobFormValues = typeof initialValues;
-
-type SelectedCompany = {
-  id?: string;
-  name?: string;
-  department?: string;
-  jobOwner?: string;
-  email?: string;
-  phone?: string;
-};
 
 const splitCommaSeparated = (value: string) =>
   value
@@ -43,6 +35,7 @@ const toStringValue = (value: unknown) => {
   return String(value);
 };
 
+// TODO passo 6: trocar esse any pelo tipo Job
 const mapJobToFormValues = (job: any): JobFormValues => ({
   ...initialValues,
   title: job?.title ?? '',
@@ -58,7 +51,7 @@ const mapJobToFormValues = (job: any): JobFormValues => ({
   alocation: job?.alocation ?? '',
   travel: Boolean(job?.travel),
   duration: job?.duration ?? '',
-  quantity: job?.quantity ?? 0,
+  quantity: job?.quantity ?? 1,
   jobOwner: job?.jobOwner ?? '',
   priority: job?.priority ?? '',
   status: job?.status ?? '',
@@ -69,93 +62,48 @@ const mapJobToFormValues = (job: any): JobFormValues => ({
   createdBy: job?.createdBy ?? '',
 });
 
-
 interface CompanyFieldsProps {
-  initialCompany: SelectedCompany;
+  company: Partial<Company>;
+  onOpenCompanyModal: () => void;
 }
 
-const CompanyFields = ({ initialCompany }: CompanyFieldsProps) => {
-  const { setFieldValue } = useFormikContext<JobFormValues>();
-  const [selectedCompany, setSelectedCompany] = useState<SelectedCompany>(initialCompany);
-  const [isCompanyModalOpen, setIsCompanyModalOpen] = useState<boolean>(false);
-  const [isCreateCompanyModalOpen, setIsCreateCompanyModalOpen] = useState<boolean>(false);
-  const [companies, setCompanies] = useState<Company[]>([]);
-
-  useEffect(() => {
-    setSelectedCompany(initialCompany);
-  }, [initialCompany]);
-
-  const handleCompanySelect = (fields: any) => {
-    setSelectedCompany(fields);
-    setIsCompanyModalOpen(false);
-
-    setFieldValue('companyId', fields.id ?? '');
-    setFieldValue('department', fields.department ?? '');
-    setFieldValue('jobOwner', fields.jobOwner ?? '');
-  };
-
-  const getCompanies = async () => {
-    try {
-      const response = await api.get("/companies")
-      setCompanies(response.data)
-    } catch (error) {
-      console.error('Error fetching companies:', error)
-    }
-  }
-
-  useEffect(() => {
-    getCompanies()
-  }, [isCreateCompanyModalOpen])
+const CompanyFields = ({ company, onOpenCompanyModal }: CompanyFieldsProps) => {
+  const { errors, touched } = useFormikContext<JobFormValues>();
 
   return (
-    <>
-      <CompanyContainer>
-        <FormRow>
-          <Typography variant="h2">Company Data</Typography>
-        </FormRow>
-        <FormRow>
-          <Field
-            name="company"
-            label="Company"
-            as={Input}
-            readOnly
-            onClick={() => setIsCompanyModalOpen(true)}
-            value={selectedCompany.name}
-          />
-          <Field
-            name="department"
-            label="Department"
-            as={Input}
-            readOnly
-            value={selectedCompany.department}
-          />
-        </FormRow>
-        <FormRow>
-          <Field
-            name="jobOwner"
-            label="Job Owner"
-            as={Input}
-            readOnly
-            value={selectedCompany.jobOwner}
-          />
-        </FormRow>
-      </CompanyContainer>
-      <CompanyModal
-        isOpen={isCompanyModalOpen}
-        onClose={() => setIsCompanyModalOpen(false)}
-        title="Select Company"
-        companies={companies}
-        handleCompanySelect={handleCompanySelect}
-        setIsCreateCompanyModalOpen={setIsCreateCompanyModalOpen}
-        isCreateCompanyModalOpen={isCreateCompanyModalOpen}
-        onCompanyCreated={() => { }}
-      />
-      <CreateCompanyModal
-        isCreateCompanyModalOpen={isCreateCompanyModalOpen}
-        setIsCreateCompanyModalOpen={setIsCreateCompanyModalOpen}
-        title="Create Company"
-      />
-    </>
+    <CompanyContainer>
+      <FormRow>
+        <Typography variant="h2">Company Data</Typography>
+      </FormRow>
+      <FormRow>
+        <Field
+          name="companyId"
+          label="Company *"
+          as={Input}
+          readOnly
+          onClick={onOpenCompanyModal}
+          value={company.name ?? ''}
+          error={touched.companyId && errors.companyId}
+          touched={touched.companyId}
+        />
+        <Field
+          name="department"
+          label="Department"
+          as={Input}
+          readOnly
+          value={company.department ?? ''}
+        />
+      </FormRow>
+      <FormRow>
+        <Field
+          name="jobOwner"
+          label="Job Owner"
+          as={Input}
+          readOnly
+          value={company.jobOwner ?? ''}
+        />
+      </FormRow>
+    </CompanyContainer>
   );
 };
 
@@ -165,11 +113,28 @@ export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
   const params = useParams()
   const resolvedJobId = params.id || jobId
   const jobEditId = resolvedJobId && resolvedJobId !== ':id' ? resolvedJobId : undefined
-  const [formValues, setFormValues] = useState<JobFormValues>(initialValues);
-  const [selectedCompany, setSelectedCompany] = useState<SelectedCompany>({});
-  const [loadingJob, setLoadingJob] = useState(false);
   const isCreateMode = location.pathname === "/job-form";
   const mode = isCreateMode ? "create" : "edit";
+
+  const [formValues, setFormValues] = useState<JobFormValues>(initialValues);
+  const [loadingJob, setLoadingJob] = useState(false);
+  const [selectedCompany, setSelectedCompany] = useState<Partial<Company>>({});
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [isCompanyModalOpen, setIsCompanyModalOpen] = useState(false);
+  const [isCreateCompanyModalOpen, setIsCreateCompanyModalOpen] = useState(false);
+
+  const loadCompanies = async () => {
+    try {
+      const response = await api.get<Company[]>('/companies');
+      setCompanies(response.data ?? []);
+    } catch (error) {
+      console.error('Error fetching companies:', error);
+    }
+  };
+
+  useEffect(() => {
+    loadCompanies();
+  }, []);
 
   useEffect(() => {
     const loadJob = async () => {
@@ -183,7 +148,7 @@ export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
       try {
         const response = await api.get(`/jobs/${jobEditId}`);
         setFormValues(mapJobToFormValues(response.data));
-        setSelectedCompany(response.data.company || {});
+        setSelectedCompany(response.data.company ?? {});
       } catch (error) {
         console.error('Error loading job for edit:', error);
         setFormValues(initialValues);
@@ -196,7 +161,12 @@ export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
     loadJob();
   }, [isCreateMode, jobEditId]);
 
-  const handleSubmit = async (values: JobFormValues) => {
+  const handleSubmit = async (
+    values: JobFormValues,
+    { setStatus }: FormikHelpers<JobFormValues>
+  ) => {
+    setStatus(undefined);
+
     try {
       const me = await api.get('/users/me');
 
@@ -233,8 +203,13 @@ export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
       navigate('/jobs')
     } catch (error) {
       console.error('Error submitting job form:', error);
+      setStatus(getApiErrorMessage(error));
     }
   };
+
+  if (loadingJob) {
+    return <Typography>Loading job...</Typography>;
+  }
 
   return (
     <FormContainer>
@@ -247,209 +222,244 @@ export const JobForm: React.FC<JobFormProps> = ({ jobId }) => {
         onSubmit={handleSubmit}
         enableReinitialize
       >
-        {({ errors, touched }) => (
-          <Form>
-            <FormRow>
-              <Field
-                name="title"
-                label="Title"
-                as={Input}
-                error={touched.title && errors.title}
-                touched={touched.title}
-              />
-              <Field
-                as={Input}
-                label="Skills"
-                name="skills"
-                error={touched.skills && errors.skills}
-                touched={touched.skills}
-              />
-            </FormRow>
-            <FormRow>
-              <Field
-                name="education"
-                label="Education"
-                as={Select}
-                error={touched.education && errors.education}
-                touched={touched.education}
-                options={[
-                  { value: 'elementary', label: 'Elementary School' },
-                  { value: 'high_school', label: 'High School' },
-                  { value: 'bachelors_incomplete', label: 'Bachelor\'s Degree (Incomplete)' },
-                  { value: 'bachelors_complete', label: 'Bachelor\'s Degree (Complete)' },
-                  { value: 'masters_incomplete', label: 'Master\'s Degree (Incomplete)' },
-                  { value: 'masters_complete', label: 'Master\'s Degree (Complete)' },
-                  { value: 'phd_incomplete', label: 'PhD (Incomplete)' },
-                  { value: 'phd_complete', label: 'PhD (Complete)' }
-                ]}
-              />
-            </FormRow>
-            <FormRow>
-              <Field
-                as={Input}
-                label="Languages"
-                name="languages"
-                error={touched.languages && errors.languages}
-                touched={touched.languages}
-              />
-            </FormRow>
+        {({ errors, touched, isSubmitting, status, setFieldValue }) => {
+          const selectCompany = (company: Company) => {
+            setSelectedCompany(company);
+            setFieldValue('companyId', company.id ?? '');
+            setFieldValue('department', company.department);
+            setFieldValue('jobOwner', company.jobOwner);
+            setIsCompanyModalOpen(false);
+          };
 
-            <FormRow>
+          return (
+            <>
+              <Form>
+                <FormRow>
+                  <Field
+                    name="title"
+                    label="Title"
+                    as={Input}
+                    error={touched.title && errors.title}
+                    touched={touched.title}
+                  />
+                  <Field
+                    as={Input}
+                    label="Skills"
+                    name="skills"
+                    error={touched.skills && errors.skills}
+                    touched={touched.skills}
+                  />
+                </FormRow>
+                <FormRow>
+                  <Field
+                    name="education"
+                    label="Education"
+                    as={Select}
+                    error={touched.education && errors.education}
+                    touched={touched.education}
+                    options={[
+                      { value: 'elementary', label: 'Elementary School' },
+                      { value: 'high_school', label: 'High School' },
+                      { value: 'bachelors_incomplete', label: 'Bachelor\'s Degree (Incomplete)' },
+                      { value: 'bachelors_complete', label: 'Bachelor\'s Degree (Complete)' },
+                      { value: 'masters_incomplete', label: 'Master\'s Degree (Incomplete)' },
+                      { value: 'masters_complete', label: 'Master\'s Degree (Complete)' },
+                      { value: 'phd_incomplete', label: 'PhD (Incomplete)' },
+                      { value: 'phd_complete', label: 'PhD (Complete)' }
+                    ]}
+                  />
+                </FormRow>
+                <FormRow>
+                  <Field
+                    as={Input}
+                    label="Languages"
+                    name="languages"
+                    error={touched.languages && errors.languages}
+                    touched={touched.languages}
+                  />
+                </FormRow>
+                <FormRow>
+                  <Field
+                    as={Select}
+                    label="PCD"
+                    name="pcd"
+                    options={[
+                      { value: 'true', label: 'Yes' },
+                      { value: 'false', label: 'No' },
+                    ]}
+                    error={touched.pcd && errors.pcd}
+                    touched={touched.pcd}
+                  />
+                </FormRow>
+                <FormRow>
+                  <Field
+                    name="country"
+                    label="Country"
+                    as={Input}
+                    error={touched.country && errors.country}
+                    touched={touched.country}
+                  />
+                  <Field
+                    name="state"
+                    label="State"
+                    as={Input}
+                    error={touched.state && errors.state}
+                    touched={touched.state}
+                  />
+                  <Field
+                    name="city"
+                    label="City"
+                    as={Input}
+                    error={touched.city && errors.city}
+                    touched={touched.city}
+                  />
+                  <Field
+                    name="neighbourhood"
+                    label="Neighbourhood"
+                    as={Input}
+                    error={touched.neighbourhood && errors.neighbourhood}
+                    touched={touched.neighbourhood}
+                  />
+                </FormRow>
+                <FormRow>
+                  <Field
+                    name="alocation"
+                    label="Allocation"
+                    as={Select}
+                    error={touched.alocation && errors.alocation}
+                    touched={touched.alocation}
+                    options={[
+                      { value: 'remote', label: 'Remote' },
+                      { value: 'hybrid', label: 'Hybrid' },
+                      { value: 'onsite', label: 'On-site' },
+                    ]}
+                  />
+                  <Field
+                    as={Select}
+                    label="Travel"
+                    name="travel"
+                    options={[
+                      { value: 'true', label: 'Yes' },
+                      { value: 'false', label: 'No' },
+                    ]}
+                    error={touched.travel && errors.travel}
+                    touched={touched.travel}
+                  />
+                </FormRow>
 
-              <Field
-                as={Select}
-                label="PCD"
-                name="pcd"
-                options={[
-                  { value: 'true', label: 'Yes' },
-                  { value: 'false', label: 'No' },
-                ]}
-                error={touched.pcd && errors.pcd}
-                touched={touched.pcd}
-              />
-            </FormRow>
-
-            <FormRow>
-              <Field
-                name="country"
-                label="Country"
-                as={Input}
-                error={touched.country && errors.country}
-                touched={touched.country}
-              />
-              <Field
-                name="state"
-                label="State"
-                as={Input}
-                error={touched.state && errors.state}
-                touched={touched.state}
-              />
-              <Field
-                name="city"
-                label="City"
-                as={Input}
-                error={touched.city && errors.city}
-                touched={touched.city}
-              />
-              <Field
-                name="neighbourhood"
-                label="Neighbourhood"
-                as={Input}
-                error={touched.neighbourhood && errors.neighbourhood}
-                touched={touched.neighbourhood}
-              />
-            </FormRow>
-
-            <FormRow>
-              <Field
-                name="alocation"
-                label="Allocation"
-                as={Select}
-                error={touched.alocation && errors.alocation}
-                touched={touched.alocation}
-                options={[
-                  { value: 'remote', label: 'Remote' },
-                  { value: 'hybrid', label: 'Hybrid' },
-                  { value: 'onsite', label: 'On-site' },
-                ]}
-              />
-              <Field
-                as={Select}
-                label="Travel"
-                name="travel"
-                options={[
-                  { value: 'true', label: 'Yes' },
-                  { value: 'false', label: 'No' },
-                ]}
-                error={touched.travel && errors.travel}
-                touched={touched.travel}
-              />
-            </FormRow>
-            <CompanyFields initialCompany={selectedCompany} />
-            <FormRow>
-              <Field
-                name="duration"
-                label="Duration (months)"
-                as={Input}
-                type="text"
-                error={touched.duration && errors.duration}
-                touched={touched.duration}
-              />
-              <Field
-                name="quantity"
-                label="Open Positions"
-                as={Input}
-                type="number"
-                error={touched.quantity && errors.quantity}
-                touched={touched.quantity}
-              />
-            </FormRow>
-
-            <FormRow>
-              <Field
-                name="priority"
-                label="Priority"
-                as={Select}
-                error={touched.priority && errors.priority}
-                touched={touched.priority}
-                options={[
-                  { value: 'low', label: 'Low' },
-                  { value: 'medium', label: 'Medium' },
-                  { value: 'high', label: 'High' },
-                ]}
-              />
-            </FormRow>
-
-            <FormRow>
-              <Field
-                name="status"
-                label="Status"
-                as={Select}
-                error={touched.status && errors.status}
-                touched={touched.status}
-                options={[
-                  { value: 'draft', label: 'Draft' },
-                  { value: 'published', label: 'Published' },
-                  { value: 'closed', label: 'Closed' },
-                ]}
-              />
-            </FormRow>
-
-            <FormRow>
-              <label>
-                Description
-                <Field
-                  as="textarea"
-                  name="description"
-                  rows={4}
-                  style={{ width: '100%', padding: '8px' }}
+                <CompanyFields
+                  company={selectedCompany}
+                  onOpenCompanyModal={() => setIsCompanyModalOpen(true)}
                 />
-              </label>
-            </FormRow>
 
-            <FormRow>
-              <Field
-                name="salary"
-                label="Salary ($)"
-                as={Input}
-                type="number"
-                error={touched.salary && errors.salary}
-                touched={touched.salary}
+                <FormRow>
+                  <Field
+                    name="duration"
+                    label="Duration (months)"
+                    as={Input}
+                    type="text"
+                    error={touched.duration && errors.duration}
+                    touched={touched.duration}
+                  />
+                  <Field
+                    name="quantity"
+                    label="Open Positions"
+                    as={Input}
+                    type="number"
+                    error={touched.quantity && errors.quantity}
+                    touched={touched.quantity}
+                  />
+                </FormRow>
+                <FormRow>
+                  <Field
+                    name="priority"
+                    label="Priority"
+                    as={Select}
+                    error={touched.priority && errors.priority}
+                    touched={touched.priority}
+                    options={[
+                      { value: 'low', label: 'Low' },
+                      { value: 'medium', label: 'Medium' },
+                      { value: 'high', label: 'High' },
+                    ]}
+                  />
+                </FormRow>
+                <FormRow>
+                  <Field
+                    name="status"
+                    label="Status"
+                    as={Select}
+                    error={touched.status && errors.status}
+                    touched={touched.status}
+                    options={[
+                      { value: 'draft', label: 'Draft' },
+                      { value: 'published', label: 'Published' },
+                      { value: 'closed', label: 'Closed' },
+                    ]}
+                  />
+                </FormRow>
+                <FormRow>
+                  <label>
+                    Description
+                    <Field
+                      as="textarea"
+                      name="description"
+                      rows={4}
+                      style={{ width: '100%', padding: '8px' }}
+                    />
+                  </label>
+                  <Typography variant="p" color="red">
+                    <ErrorMessage name="description" />
+                  </Typography>
+                </FormRow>
+                <FormRow>
+                  <Field
+                    name="salary"
+                    label="Salary ($)"
+                    as={Input}
+                    type="number"
+                    error={touched.salary && errors.salary}
+                    touched={touched.salary}
+                  />
+                </FormRow>
+
+                {status && (
+                  <Typography variant="p" color="red">{status}</Typography>
+                )}
+                <FormRow>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? 'Saving...' : mode === "create" ? "Create Job" : "Save Changes"}
+                  </Button>
+                  <Button type="button" variant="secondary" onClick={() => navigate('/jobs')}>
+                    Cancel
+                  </Button>
+                </FormRow>
+              </Form>
+
+              <CompanyModal
+                isOpen={isCompanyModalOpen}
+                onClose={() => setIsCompanyModalOpen(false)}
+                title="Select Company"
+                companies={companies}
+                selectedCompany={selectedCompany.id}
+                handleCompanySelect={selectCompany}
+                setIsCreateCompanyModalOpen={setIsCreateCompanyModalOpen}
+                isCreateCompanyModalOpen={isCreateCompanyModalOpen}
+                onCompanyCreated={() => { }}
               />
-            </FormRow>
-
-            <FormRow>
-              <Button type="submit">
-                {mode === "create" ? "Create Job" : "Edit Job Data "}
-              </Button>
-              <Button type="button" variant="secondary" onClick={() => navigate('/jobs')}>Cancel</Button>
-            </FormRow>
-
-          </Form>
-        )}
+              <CreateCompanyModal
+                isCreateCompanyModalOpen={isCreateCompanyModalOpen}
+                setIsCreateCompanyModalOpen={setIsCreateCompanyModalOpen}
+                title="Create Company"
+                onCreated={async (company) => {
+                  await loadCompanies();
+                  selectCompany(company);
+                }}
+              />
+            </>
+          );
+        }}
       </Formik>
     </FormContainer>
   );
 };
-
-

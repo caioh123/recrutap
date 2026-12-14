@@ -14,8 +14,8 @@ interface CompanyModalProps {
     selectedCompany?: string;
     handleCompanySelect: (company: Company) => void;
     onCompanyCreated: (newCompany: Company) => void
-    setIsCreateCompanyModalOpen: any;
-    isCreateCompanyModalOpen: any;
+    setIsCreateCompanyModalOpen: (open: boolean) => void
+    isCreateCompanyModalOpen: boolean
 }
 
 export const CompanyModal: React.FC<CompanyModalProps> = ({
@@ -62,7 +62,7 @@ export const CompanyModal: React.FC<CompanyModalProps> = ({
 
                     <ModalHeader>
                         <h2>{title}</h2>
-                        <button onClick={onClose}>&times;</button>
+                        <button type="button" onClick={onClose}>&times;</button>
                     </ModalHeader>
                     <CompanyContainer>
                         <CompanyInput name="company" placeholder="Search Company" />
